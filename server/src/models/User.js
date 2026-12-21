@@ -11,6 +11,13 @@ const userSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    accountStatus: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'approved',
+      required: true,
+      index: true,
+    },
     department: { type: String, trim: true },
     rollNumber: { type: String, trim: true },
   },

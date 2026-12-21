@@ -102,7 +102,7 @@ describe('checkout and return API', () => {
     );
     expect(reportWrite).toHaveBeenCalledWith(
       [expect.objectContaining({ reportType: 'initial', transaction: transaction._id })],
-      { session },
+      { session, ordered: true },
     );
     expect(transaction.save).toHaveBeenCalledWith({ session });
   });
@@ -168,7 +168,7 @@ describe('checkout and return API', () => {
     );
     expect(notify).toHaveBeenCalledWith(
       [expect.objectContaining({ recipient: incharges[0]._id, type: 'equipment_issue_reported' })],
-      { session },
+      { session, ordered: true },
     );
   });
 });

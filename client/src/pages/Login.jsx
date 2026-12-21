@@ -1,13 +1,8 @@
 import { useState } from 'react'
-import { ArrowRight, FlaskConical, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, FlaskConical, ShieldCheck } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
-
-const demoAccounts = [
-  ['Admin', 'admin@equip-lab.local', 'AdminDemo123!'],
-  ['Incharge', 'incharge@equip-lab.local', 'InchargeDemo123!'],
-  ['Student', 'aarav@equip-lab.local', 'StudentDemo123!'],
-]
+import { getErrorMessage } from '../utils/pageHelpers'
 
 export default function Login() {
   const { login } = useAuth()
@@ -16,6 +11,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -25,15 +21,15 @@ export default function Login() {
       await login(form)
       navigate(location.state?.from?.pathname || '/dashboard', { replace: true })
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to sign in. Check your credentials.')
+      setError(getErrorMessage(requestError, 'Unable to sign in. Check your credentials.'))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <main className="grid min-h-screen bg-white lg:grid-cols-[1fr_0.9fr]">
-      <section className="relative hidden overflow-hidden bg-navy-950 px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
+    <main className="grid min-h-screen bg-[#F8FAFC] lg:grid-cols-[1fr_0.9fr]">
+      <section className="relative hidden overflow-hidden bg-[#0F172A] px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
         <div className="absolute -right-32 -top-32 size-96 rounded-full border border-white/10" />
         <div className="absolute -right-12 -top-12 size-56 rounded-full border border-teal-400/20" />
         <Link to="/login" className="relative flex w-fit items-center gap-3">
@@ -54,7 +50,7 @@ export default function Login() {
       </section>
 
       <section className="flex items-center justify-center px-5 py-12 sm:px-10">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="mb-9 lg:hidden">
             <div className="mb-5 grid size-11 place-items-center rounded-xl bg-navy-950 text-teal-400"><FlaskConical size={23} /></div>
             <p className="text-xs font-bold tracking-[0.16em] text-navy-900">EQUIP LAB</p>
@@ -73,44 +69,38 @@ export default function Login() {
                 required
                 value={form.email}
                 onChange={(event) => setForm({ ...form, email: event.target.value })}
-                className="mt-2 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-blue-100"
+                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-blue-100"
                 placeholder="you@university.edu"
               />
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Password
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={form.password}
-                onChange={(event) => setForm({ ...form, password: event.target.value })}
-                className="mt-2 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-blue-100"
-                placeholder="Enter your password"
-              />
+              <span className="relative mt-2 block">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={form.password}
+                  onChange={(event) => setForm({ ...form, password: event.target.value })}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 pr-12 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-blue-100"
+                  placeholder="Enter your password"
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </span>
             </label>
-            <button disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-70">
+            <button disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-60">
               {submitting ? 'Signing in…' : 'Sign in'} {!submitting && <ArrowRight size={17} />}
             </button>
           </form>
 
-          <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
-            <p className="text-xs font-semibold text-slate-700">Demo accounts</p>
-            <p className="mt-1 text-xs text-slate-500">Use a seeded account to explore role-specific features.</p>
-            <div className="mt-3 space-y-2">
-              {demoAccounts.map(([role, email, password]) => (
-                <button
-                  type="button"
-                  key={role}
-                  onClick={() => setForm({ email, password })}
-                  className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2 text-left text-xs transition hover:bg-blue-100"
-                >
-                  <span className="font-medium text-slate-700">{role}</span>
-                  <span className="font-mono text-[10px] text-slate-500">{email} · {password}</span>
-                </button>
-              ))}
-            </div>
-          </div>
           <p className="mt-7 text-center text-sm text-slate-500">
             New to Equip Lab? <Link to="/register" className="font-semibold text-brand-700 hover:text-brand-800">Create an account</Link>
           </p>

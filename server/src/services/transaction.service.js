@@ -82,7 +82,7 @@ async function checkout(input, studentId) {
             status: 'active',
           },
         ],
-        { session },
+        { session, ordered: true },
       );
 
       const [report] = await ConditionReport.create(
@@ -95,7 +95,7 @@ async function checkout(input, studentId) {
             ...input.initialReport,
           },
         ],
-        { session },
+        { session, ordered: true },
       );
       transaction.initialReport = report._id;
       await transaction.save({ session });
@@ -109,7 +109,7 @@ async function checkout(input, studentId) {
             details: { transaction: transaction._id, booking: booking._id, report: report._id },
           },
         ],
-        { session },
+        { session, ordered: true },
       );
     });
 
@@ -158,7 +158,7 @@ async function returnEquipment(input, studentId) {
             ...input.returnReport,
           },
         ],
-        { session },
+        { session, ordered: true },
       );
       transaction.returnReport = report._id;
       await transaction.save({ session });
@@ -176,7 +176,7 @@ async function returnEquipment(input, studentId) {
             },
           },
         ],
-        { session },
+        { session, ordered: true },
       );
 
       if (report.hasIssue) {
@@ -189,7 +189,7 @@ async function returnEquipment(input, studentId) {
               message: `A student reported an issue with ${equipment.name}.`,
               relatedEquipment: equipment._id,
             })),
-            { session },
+            { session, ordered: true },
           );
         }
       }

@@ -78,7 +78,7 @@ export default function AppLayout() {
   const unreadCount = notifications.filter((notification) => !notification.isRead).length
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       {sidebarOpen && (
         <button
           aria-label="Close navigation"
@@ -86,7 +86,7 @@ export default function AppLayout() {
           onClick={() => setSidebarOpen(false)}
         />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-navy-950 text-white transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-[#0F172A] text-white shadow-xl transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-20 items-center justify-between border-b border-white/10 px-6">
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-xl bg-teal-500 text-navy-950">
@@ -109,7 +109,7 @@ export default function AppLayout() {
                 key={to}
                 to={to}
                 onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
+                className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 ${isActive ? 'bg-teal-400/15 text-teal-100' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
               >
                 <Icon size={18} />
                 {label}
@@ -134,7 +134,7 @@ export default function AppLayout() {
       </aside>
 
       <div className="min-h-screen lg:pl-72">
-        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur sm:px-8">
           <div className="flex items-center gap-3">
             <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden">
               <Menu size={21} />
@@ -186,7 +186,7 @@ export default function AppLayout() {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl p-4 sm:p-8">
+        <main className="mx-auto max-w-7xl p-4 sm:p-7 lg:p-8">
           <Outlet />
         </main>
       </div>

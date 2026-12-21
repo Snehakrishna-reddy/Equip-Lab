@@ -6,6 +6,7 @@ const transactionRoutes = require('./transaction.routes');
 const inspectionRoutes = require('./inspection.routes');
 const notificationRoutes = require('./notification.routes');
 const dashboardRoutes = require('./dashboard.routes');
+const userRoutes = require('./user.routes');
 
 const router = express.Router();
 
@@ -16,5 +17,6 @@ router.use('/transactions', transactionRoutes);
 router.use('/inspections', inspectionRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/users', userRoutes);
 
 module.exports = router;

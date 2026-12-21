@@ -24,6 +24,17 @@ const conditionReportSchema = new mongoose.Schema(
     hasIssue: { type: Boolean, required: true },
     description: { type: String, trim: true },
     evidenceUrl: { type: String, trim: true },
+    evidenceImage: {
+      type: String,
+      validate: {
+        validator(value) {
+          if (!value) return true;
+          const match = value.match(/^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+          return Boolean(match) && Buffer.from(match[1], 'base64').length <= 5 * 1024 * 1024;
+        },
+        message: 'Evidence image must be a supported image no larger than 5 MB.',
+      },
+    },
   },
   { timestamps: true },
 );

@@ -17,6 +17,7 @@ const authService = require('../services/auth.service');
 const bookingService = require('../services/booking.service');
 const transactionService = require('../services/transaction.service');
 const inspectionService = require('../services/inspection.service');
+const { checkoutSchema, returnSchema } = require('../validators/transaction.validator');
 
 const ids = {
   studentA: new mongoose.Types.ObjectId(),
@@ -66,6 +67,31 @@ const times = {
   endB: new Date('2026-03-01T13:00:00.000Z'),
 };
 
+describe('condition evidence validation', () => {
+  test('accepts supported images and rejects unsupported or oversized evidence', () => {
+    const evidenceImage = 'data:image/png;base64,AAAA';
+    const checkout = checkoutSchema.safeParse({
+      bookingId: ids.bookingA.toString(),
+      initialReport: { hasIssue: false, evidenceImage },
+    });
+    const invalidMime = returnSchema.safeParse({
+      transactionId: ids.transactionA.toString(),
+      returnReport: { hasIssue: false, evidenceImage: 'data:image/svg+xml;base64,AAAA' },
+    });
+    const oversizedImage = returnSchema.safeParse({
+      transactionId: ids.transactionA.toString(),
+      returnReport: {
+        hasIssue: false,
+        evidenceImage: `data:image/png;base64,${Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64')}`,
+      },
+    });
+
+    expect(checkout.success).toBe(true);
+    expect(invalidMime.success).toBe(false);
+    expect(oversizedImage.success).toBe(false);
+  });
+});
+
 function authToken(userId) {
   return jwt.sign({ sub: userId.toString() }, process.env.JWT_SECRET);
 }
@@ -113,10 +139,14 @@ describe('requested auth coverage', () => {
       name: 'Student A',
       email: 'student-a@example.test',
       role: 'student',
+      accountStatus: 'pending',
       passwordHash: 'stored-hash',
     };
     jest.spyOn(bcrypt, 'hash').mockResolvedValue('stored-hash');
     const create = jest.spyOn(User, 'create').mockResolvedValue(newUser);
+    jest.spyOn(User, 'find').mockReturnValue({
+      select: jest.fn().mockResolvedValue([]),
+    });
     const registerResponse = await request(app).post('/api/auth/register').send({
       name: 'Student A',
       email: 'student-a@example.test',
@@ -124,10 +154,22 @@ describe('requested auth coverage', () => {
     });
 
     expect(registerResponse.status).toBe(201);
-    expect(registerResponse.body.user).toMatchObject({ role: 'student', email: newUser.email });
+    expect(registerResponse.body.user).toMatchObject({
+      role: 'student',
+      accountStatus: 'pending',
+      email: newUser.email,
+    });
+    expect(registerResponse.body.message).toBe(
+      'Registration submitted. Please wait for admin approval before logging in.',
+    );
+    expect(registerResponse.body).not.toHaveProperty('token');
     expect(registerResponse.body.user).not.toHaveProperty('passwordHash');
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ role: 'student', passwordHash: 'stored-hash' }),
+      expect.objectContaining({
+        role: 'student',
+        accountStatus: 'pending',
+        passwordHash: 'stored-hash',
+      }),
     );
 
     create.mockRejectedValueOnce({ code: 11000, keyPattern: { email: 1 } });
@@ -167,6 +209,53 @@ describe('requested auth coverage', () => {
 });
 
 describe('booking overlap API', () => {
+  test('uses ordered session-bound creates for notifications to multiple staff', async () => {
+    const session = sessionMock();
+    const bookingId = new mongoose.Types.ObjectId();
+    const staff = [{ _id: ids.incharge }, { _id: ids.admin }];
+    jest.spyOn(mongoose, 'startSession').mockResolvedValue(session);
+    jest.spyOn(Equipment, 'findOneAndUpdate').mockResolvedValue({
+      _id: ids.equipment,
+      name: 'Digital Oscilloscope',
+      availabilityStatus: 'available',
+    });
+    jest.spyOn(Booking, 'findOne').mockReturnValue(queryResult(null));
+    const createBooking = jest.spyOn(Booking, 'create').mockResolvedValue([
+      { _id: bookingId },
+    ]);
+    const createActivity = jest.spyOn(ActivityLog, 'create').mockResolvedValue([]);
+    jest.spyOn(User, 'find').mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        session: jest.fn().mockResolvedValue(staff),
+      }),
+    });
+    const createNotifications = jest.spyOn(Notification, 'create').mockResolvedValue([]);
+
+    await bookingService.create(
+      {
+        equipment: ids.equipment,
+        startTime: times.startA,
+        endTime: times.endA,
+        purpose: 'Lab session',
+      },
+      ids.studentA,
+    );
+
+    expect(createBooking).toHaveBeenCalledWith(
+      [expect.objectContaining({ equipment: ids.equipment })],
+      { session, ordered: true },
+    );
+    expect(createActivity).toHaveBeenCalledWith(
+      [expect.objectContaining({ action: 'booking_created' })],
+      { session, ordered: true },
+    );
+    expect(createNotifications).toHaveBeenCalledWith(
+      expect.arrayContaining(staff.map(({ _id }) => expect.objectContaining({ recipient: _id }))),
+      { session, ordered: true },
+    );
+    expect(createNotifications.mock.calls[0][0]).toHaveLength(2);
+  });
+
   test('allows a new slot and non-overlapping slot but rejects overlap on the same equipment', async () => {
     let reservations = [];
     jest.spyOn(mongoose, 'startSession').mockImplementation(async () => sessionMock());
@@ -232,6 +321,50 @@ describe('booking overlap API', () => {
 });
 
 describe('dual condition verification flow', () => {
+  test('submits a verified inspection without student condition reports', async () => {
+    const session = sessionMock();
+    const equipment = {
+      _id: ids.equipment,
+      name: 'Equipment without a student report',
+      availabilityStatus: 'returned_pending_inspection',
+    };
+    const inspection = { _id: new mongoose.Types.ObjectId() };
+    jest.spyOn(mongoose, 'startSession').mockResolvedValue(session);
+    jest.spyOn(Equipment, 'findById').mockReturnValue(queryResult(equipment));
+    const updateEquipment = jest.spyOn(Equipment, 'findOneAndUpdate').mockResolvedValue({
+      ...equipment,
+      availabilityStatus: 'available',
+    });
+    const createInspection = jest.spyOn(Inspection, 'create').mockResolvedValue([inspection]);
+    const createActivity = jest.spyOn(ActivityLog, 'create').mockResolvedValue([]);
+    const findReport = jest.spyOn(ConditionReport, 'findById');
+
+    const result = await inspectionService.submit(
+      { equipment: ids.equipment, outcome: 'verified' },
+      ids.incharge,
+    );
+
+    expect(result).toBe(inspection);
+    expect(createInspection).toHaveBeenCalledWith(
+      [expect.objectContaining({
+        equipment: ids.equipment,
+        inspectedBy: ids.incharge,
+        outcome: 'verified',
+      })],
+      { session, ordered: true },
+    );
+    expect(updateEquipment).toHaveBeenCalledWith(
+      { _id: ids.equipment, availabilityStatus: { $ne: 'checked_out' } },
+      { $set: { inspectionStatus: 'verified', availabilityStatus: 'available' } },
+      { new: true, session, runValidators: true },
+    );
+    expect(createActivity).toHaveBeenCalledWith(
+      [expect.objectContaining({ action: 'equipment_inspected', equipment: ids.equipment })],
+      { session, ordered: true },
+    );
+    expect(findReport).not.toHaveBeenCalled();
+  });
+
   test('preserves both student reports through return, acknowledged checkout failure, and inspection', async () => {
     const session = sessionMock();
     jest.spyOn(mongoose, 'startSession').mockResolvedValue(session);

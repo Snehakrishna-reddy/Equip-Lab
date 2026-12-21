@@ -52,7 +52,8 @@ async function submit(input, inspectorId) {
       const equipment = await Equipment.findById(input.equipment).session(session);
       if (!equipment) throw new ApiError(404, 'Equipment not found.');
 
-      for (const reportId of [input.previousReport, input.currentReport].filter(Boolean)) {
+      const reportIds = [input.previousReport, input.currentReport].filter(Boolean);
+      for (const reportId of reportIds) {
         const report = await ConditionReport.findOne({
           _id: reportId,
           equipment: equipment._id,
@@ -69,7 +70,7 @@ async function submit(input, inspectorId) {
             inspectedBy: inspectorId,
           },
         ],
-        { session },
+        { session, ordered: true },
       );
 
       const equipmentState = getEquipmentInspectionState(input.outcome);
@@ -99,7 +100,7 @@ async function submit(input, inspectorId) {
             },
           },
         ],
-        { session },
+        { session, ordered: true },
       );
 
       const reportId = input.currentReport || input.previousReport;
@@ -117,7 +118,7 @@ async function submit(input, inspectorId) {
                 relatedEquipment: equipment._id,
               },
             ],
-            { session },
+            { session, ordered: true },
           );
         }
       }

@@ -8,33 +8,28 @@ const ActivityLog = require('../models/ActivityLog');
 const demoUsers = [
   {
     name: 'Equip Lab Admin',
-    email: 'admin@equip-lab.local',
-    password: 'AdminDemo123!',
+    email: 'admin@gmail.com',
+    password: 'admin123',
     role: 'admin',
+    accountStatus: 'approved',
     department: 'Administration',
   },
   {
     name: 'Lab Incharge',
-    email: 'incharge@equip-lab.local',
-    password: 'InchargeDemo123!',
+    email: 'incharge@gmail.com',
+    password: 'incharge123',
     role: 'incharge',
+    accountStatus: 'approved',
     department: 'Electronics',
   },
   {
-    name: 'Aarav Student',
-    email: 'aarav@equip-lab.local',
-    password: 'StudentDemo123!',
+    name: 'Equip Lab Student',
+    email: 'student@gmail.com',
+    password: 'incharge123',
     role: 'student',
+    accountStatus: 'approved',
     department: 'Electronics',
     rollNumber: 'EL-2026-001',
-  },
-  {
-    name: 'Mira Student',
-    email: 'mira@equip-lab.local',
-    password: 'StudentDemo123!',
-    role: 'student',
-    department: 'Physics',
-    rollNumber: 'PH-2026-014',
   },
 ];
 
@@ -122,15 +117,15 @@ async function seed() {
   }
 
   for (const [equipmentCode, action, actorEmail, details] of [
-    ['EQ-001', 'seeded_equipment', 'admin@equip-lab.local', { status: 'available' }],
+    ['EQ-001', 'seeded_equipment', 'admin@gmail.com', { status: 'available' }],
     [
       'EQ-002',
       'seeded_pending_inspection',
-      'aarav@equip-lab.local',
+      'student@gmail.com',
       { status: 'returned_pending_inspection' },
     ],
-    ['EQ-004', 'seeded_maintenance', 'incharge@equip-lab.local', { status: 'maintenance' }],
-    ['EQ-005', 'seeded_equipment', 'admin@equip-lab.local', { status: 'available' }],
+    ['EQ-004', 'seeded_maintenance', 'incharge@gmail.com', { status: 'maintenance' }],
+    ['EQ-005', 'seeded_equipment', 'admin@gmail.com', { status: 'available' }],
   ]) {
     const seedKey = `${equipmentCode}:${action}`;
     const exists = await ActivityLog.exists({ 'details.seedKey': seedKey });

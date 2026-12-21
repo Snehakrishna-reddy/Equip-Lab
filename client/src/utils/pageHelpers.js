@@ -20,7 +20,15 @@ export function formatDateTime(value) {
 }
 
 export function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  return error.response?.data?.error?.message || error.message || fallback
+  const apiError = error.response?.data?.error
+  const message = apiError?.message || error.message || fallback
+  const details = apiError?.details
+  if (!Array.isArray(details) || details.length === 0) return message
+
+  const formattedDetails = details
+    .map(({ path, message: detail }) => `${Array.isArray(path) ? path.join('.') : path}: ${detail}`)
+    .join('; ')
+  return `${message} ${formattedDetails}`
 }
 
 export function readableStatus(status = '') {

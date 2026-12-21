@@ -63,7 +63,7 @@ async function create(input, studentId) {
             status: 'pending',
           },
         ],
-        { session },
+        { session, ordered: true },
       );
 
       await ActivityLog.create(
@@ -75,7 +75,7 @@ async function create(input, studentId) {
             details: { booking: booking._id, startTime: input.startTime, endTime: input.endTime },
           },
         ],
-        { session },
+        { session, ordered: true },
       );
 
       const staff = await mongoose.model('User')
@@ -90,7 +90,7 @@ async function create(input, studentId) {
             message: `A booking was requested for ${equipment.name}.`,
             relatedEquipment: equipment._id,
           })),
-          { session },
+          { session, ordered: true },
         );
       }
     });
@@ -146,7 +146,7 @@ async function decide(id, decision, actorId) {
             details: { booking: booking._id },
           },
         ],
-        { session },
+        { session, ordered: true },
       );
       await Notification.create(
         [
@@ -157,7 +157,7 @@ async function decide(id, decision, actorId) {
             relatedEquipment: booking.equipment,
           },
         ],
-        { session },
+        { session, ordered: true },
       );
     });
     return booking;
@@ -188,7 +188,7 @@ async function cancel(id, studentId) {
             details: { booking: booking._id },
           },
         ],
-        { session },
+        { session, ordered: true },
       );
       const staff = await mongoose.model('User')
         .find({ role: { $in: ['incharge', 'admin'] } })
@@ -202,7 +202,7 @@ async function cancel(id, studentId) {
             message: 'A student cancelled an equipment booking.',
             relatedEquipment: booking.equipment,
           })),
-          { session },
+          { session, ordered: true },
         );
       }
     });

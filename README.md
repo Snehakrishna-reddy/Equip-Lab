@@ -20,7 +20,7 @@ Equip Lab gives students, lab incharges, and administrators role-appropriate wor
 |---|---|
 | **Student** | Browse equipment, request a reservation, check out an approved booking, return equipment with a condition report, and review personal activity and notifications. |
 | **Incharge** | Review and approve/reject bookings, monitor active and overdue loans, compare student reports, submit inspections, and review equipment history. |
-| **Admin** | Manage equipment inventory, inspect overall dashboard statistics, and access staff workflows. Registration is always student-only; elevated roles must be provisioned by trusted administration. |
+| **Admin** | Manage equipment inventory, approve/reject new student registrations, inspect overall dashboard statistics, and access staff workflows. Registration is always student-only; elevated roles must be provisioned by trusted administration. |
 
 ### Dual Condition Verification
 
@@ -102,7 +102,7 @@ All collections use Mongoose timestamps unless otherwise noted. References use M
 
 | Collection | Purpose and key relationships |
 |---|---|
-| `User` | Identity, unique email, password hash, role, department, roll number. The password hash is excluded from default query projections. |
+| `User` | Identity, unique email, password hash, role, account approval status, department, and roll number. The password hash is excluded from default query projections. |
 | `Equipment` | Equipment code, description, location, checklist template, checkout inspection policy, and the three separate status dimensions. |
 | `Booking` | Student reservation and approval state, equipment, time range, and approver; indexed by equipment and time range. |
 | `Transaction` | Checkout lifecycle linked to equipment, student, optional booking, and initial/return condition reports. |
@@ -120,9 +120,11 @@ Base URL: `http://localhost:5000/api`. Protected endpoints require `Authorizatio
 | Group | Method | Endpoint | Access | Purpose |
 |---|---|---|---|---|
 | Health | `GET` | `/api/health` | Public | Health response |
-| Auth | `POST` | `/api/auth/register` | Public | Create a student account |
-| Auth | `POST` | `/api/auth/login` | Public | Verify credentials and return JWT/user |
+| Auth | `POST` | `/api/auth/register` | Public | Submit a pending student registration; no login token is issued |
+| Auth | `POST` | `/api/auth/login` | Public | Verify credentials and return JWT/user for approved accounts |
 | Auth | `GET` | `/api/auth/me` | Signed in | Read current user |
+| Users | `GET` | `/api/users/pending` | Admin | List student registrations awaiting approval |
+| Users | `PATCH` | `/api/users/:id/status` | Admin | Approve/reject a pending student registration with `{ "accountStatus": "approved" \| "rejected" }` |
 | Equipment | `GET` | `/api/equipment` | Public | Search/list with `search`, `category`, `availabilityStatus`, `page`, `limit` |
 | Equipment | `GET` | `/api/equipment/code/:equipmentCode` | Public | Look up equipment code |
 | Equipment | `GET` | `/api/equipment/:id` | Public | Read equipment details |
@@ -197,7 +199,7 @@ cd server
 node src/utils/seed.js
 ```
 
-The seed script upserts demo users/equipment and adds sample activity entries. It refuses to run in production unless `SEED_ALLOW_PRODUCTION=true` is explicitly set. It prints local demo credentials; change them before using any shared deployment. Loading dotenv is working-directory-sensitive: run the script through the server npm script or from `server/`, so `server/.env` is found.
+The seed script upserts the approved local demo users/equipment and adds sample activity entries. It hashes account passwords with bcryptjs and refuses to run in production unless `SEED_ALLOW_PRODUCTION=true` is explicitly set. Change these local demo passwords before using any shared deployment. Loading dotenv is working-directory-sensitive: run the script through the server npm script or from `server/`, so `server/.env` is found.
 
 ### Run the applications
 
@@ -225,20 +227,19 @@ npm --prefix client run build
 
 ## Local demo accounts
 
-These are the demo credentials currently defined in `server/src/utils/seed.js`. They are for local demonstration only.
+These are the local accounts defined in `server/src/utils/seed.js`. They are for local demonstration only.
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@equip-lab.local` | `AdminDemo123!` |
-| Incharge | `incharge@equip-lab.local` | `InchargeDemo123!` |
-| Student | `aarav@equip-lab.local` | `StudentDemo123!` |
-| Student | `mira@equip-lab.local` | `StudentDemo123!` |
+| Admin | `admin@gmail.com` | `admin123` |
+| Incharge | `incharge@gmail.com` | `incharge123` |
+| Student | `student@gmail.com` | `incharge123` |
 
 ## Screenshots
 
 Add reviewed, sanitized screenshots under `screenshots/` and update these links. Do not include real personal data, tokens, or database credentials.
 
-- [Login and demo accounts](screenshots/login.png)
+- [Login](screenshots/login.png)
 - [Student dashboard](screenshots/student-dashboard.png)
 - [Equipment catalog and health passport](screenshots/equipment-health-passport.png)
 - [Incharge inspection comparison](screenshots/pending-inspections.png)

@@ -30,5 +30,12 @@ export function ErrorMessage({ message, onRetry }) {
 }
 
 export function StatusBadge({ label, status }) {
-  return <span className={`status-badge status-${status.replaceAll('_', '-')}`}>{label}: {status.replaceAll('_', ' ')}</span>
+  const dimension = label === 'Availability'
+    ? 'availability'
+    : label === 'Student condition'
+      ? 'condition'
+      : label === 'Inspection'
+        ? 'inspection'
+        : ''
+  return <span className={`status-badge ${dimension ? `status-dimension-${dimension}` : ''} status-${status.replaceAll('_', '-')}`}>{label}: {status.replaceAll('_', ' ')}</span>
 }

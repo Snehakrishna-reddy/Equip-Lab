@@ -40,9 +40,8 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (details) => {
     const { data } = await authService.register(details)
-    persistSession(data)
-    return data.user
-  }, [persistSession])
+    return data
+  }, [])
 
   useEffect(() => {
     let active = true

@@ -3,8 +3,9 @@ const appendOnlyPlugin = require('../utils/appendOnlyPlugin');
 
 const activityLogSchema = new mongoose.Schema(
   {
-    equipment: { type: mongoose.Schema.Types.ObjectId, ref: 'Equipment', required: true },
+    equipment: { type: mongoose.Schema.Types.ObjectId, ref: 'Equipment' },
     actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    subjectUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     action: { type: String, required: true, trim: true },
     details: { type: mongoose.Schema.Types.Mixed, default: {} },
     timestamp: { type: Date, required: true, default: Date.now },

@@ -4,9 +4,12 @@ function errorHandler(error, req, res, next) {
   }
 
   const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+  const isProduction = process.env.NODE_ENV === 'production';
   const response = {
     error: {
-      message: statusCode >= 500 ? 'Internal server error' : error.message,
+      message: statusCode >= 500 && isProduction
+        ? 'Internal server error'
+        : error.message || 'Internal server error',
     },
   };
 
@@ -15,7 +18,11 @@ function errorHandler(error, req, res, next) {
   }
 
   if (statusCode >= 500) {
-    console.error(error);
+    if (isProduction) {
+      console.error(error.message || error);
+    } else {
+      console.error(error.stack || error);
+    }
   }
 
   return res.status(statusCode).json(response);

@@ -3,8 +3,8 @@ const { z } = require('zod');
 const inspectionSchema = z
   .object({
     equipment: z.string().regex(/^[a-f\d]{24}$/i),
-    previousReport: z.string().regex(/^[a-f\d]{24}$/i).optional(),
-    currentReport: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+    previousReport: z.string().regex(/^[a-f\d]{24}$/i).nullable().optional(),
+    currentReport: z.string().regex(/^[a-f\d]{24}$/i).nullable().optional(),
     outcome: z.enum([
       'verified',
       'issue_confirmed',
@@ -13,11 +13,6 @@ const inspectionSchema = z
     ]),
     notes: z.string().trim().max(2000).optional(),
     actionTaken: z.string().trim().max(2000).optional(),
-  })
-  .strict()
-  .refine((value) => value.previousReport || value.currentReport, {
-    message: 'At least one student condition report reference is required.',
-    path: ['currentReport'],
   });
 
 module.exports = { inspectionSchema };

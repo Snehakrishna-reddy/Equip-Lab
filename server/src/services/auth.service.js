@@ -1,7 +1,11 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Notification = require('../models/Notification');
 const ApiError = require('../utils/ApiError');
+
+const REGISTRATION_PENDING_MESSAGE =
+  'Registration submitted. Please wait for admin approval before logging in.';
 
 function publicUser(user) {
   return {
@@ -9,6 +13,7 @@ function publicUser(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    accountStatus: user.accountStatus || 'approved',
     department: user.department,
     rollNumber: user.rollNumber,
   };
@@ -32,11 +37,23 @@ async function register(input) {
       email: input.email,
       passwordHash,
       role: 'student',
+      accountStatus: 'pending',
       department: input.department,
       rollNumber: input.rollNumber,
     });
 
-    return { token: createToken(user), user: publicUser(user) };
+    const admins = await User.find({ role: 'admin' }).select('_id');
+    if (admins.length) {
+      await Notification.create(
+        admins.map(({ _id }) => ({
+          recipient: _id,
+          type: 'student_registration_pending',
+          message: `${user.name} (${user.email}) submitted a student registration for approval.`,
+        })),
+      );
+    }
+
+    return { message: REGISTRATION_PENDING_MESSAGE, user: publicUser(user) };
   } catch (error) {
     if (error.code === 11000 && error.keyPattern?.email) {
       throw new ApiError(409, 'An account with this email already exists.');
@@ -50,6 +67,12 @@ async function login({ email, password }) {
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     throw new ApiError(401, 'Invalid email or password.');
   }
+  if (user.accountStatus === 'pending') {
+    throw new ApiError(403, 'Your account is pending admin approval.');
+  }
+  if (user.accountStatus === 'rejected') {
+    throw new ApiError(403, 'Your account registration was rejected.');
+  }
 
   return { token: createToken(user), user: publicUser(user) };
 }
@@ -58,4 +81,4 @@ function me(user) {
   return publicUser(user);
 }
 
-module.exports = { register, login, me };
+module.exports = { register, login, me, REGISTRATION_PENDING_MESSAGE };
